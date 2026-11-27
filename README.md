@@ -10,8 +10,21 @@ tool, `get_events(duration)`, with a default of 14 days.
 API_KEY=change-me \
 CALDAV_SERVERS="personal=https://you:app-password@cal.example.com/dav" \
 CACHE_PATH=./caldav.db \
-go run ./cmd/server
+go run ./cmd/caldav-cli serve
 ```
+
+Or install the CLI:
+
+```sh
+go install github.com/wishmatic/caldav-mcp/cmd/caldav-cli@latest
+```
+
+It has three subcommands:
+
+- `serve` runs the MCP server, and is what the image runs by default.
+- `sync` fetches every server once and exits; the timer below runs it.
+- `events [--days N] [--json]` prints the cached events without a network call. It reads only
+  `CACHE_PATH`, defaults to the next 14 days, and `--json` uses the `get_events` shape.
 
 `CACHE_PATH` is needed here: its default, `/data/caldav.db`, is the container's
 volume mount and will not be writable from a working copy.
