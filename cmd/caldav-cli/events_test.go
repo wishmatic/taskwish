@@ -109,7 +109,7 @@ func TestNewEventsCommand(t *testing.T) {
 		})
 	}
 
-	t.Run("prints the tool JSON shape", func(t *testing.T) {
+	t.Run("prints the JSON shape", func(t *testing.T) {
 		start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 		cache := seededCache(t, store.Event{
 			Server:      "work",

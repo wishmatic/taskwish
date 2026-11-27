@@ -32,7 +32,7 @@ func TestWindowDays(t *testing.T) {
 }
 
 func TestNewEventsOutput(t *testing.T) {
-	t.Run("mirrors the tool", func(t *testing.T) {
+	t.Run("mirrors the cached events", func(t *testing.T) {
 		start := time.Date(2026, 3, 2, 9, 0, 0, 0, time.UTC)
 		from := start.Add(-time.Hour)
 		to := start.Add(24 * time.Hour)

@@ -72,57 +72,6 @@ func TestOpen(t *testing.T) {
 	})
 }
 
-func TestEmpty(t *testing.T) {
-	t.Run("tells a fresh cache from a filled one", func(t *testing.T) {
-		ctx := context.Background()
-		cache := open(t)
-
-		empty, err := cache.Empty(ctx)
-		if err != nil {
-			t.Fatalf("Empty() error: %v", err)
-		}
-
-		if !empty {
-			t.Error("Empty() = false on a fresh cache, want true")
-		}
-
-		if err := cache.Replace(ctx, "work", "Team", []Event{testEvent("standup", at(9, 0), at(10, 0))}); err != nil {
-			t.Fatalf("Replace() error: %v", err)
-		}
-
-		empty, err = cache.Empty(ctx)
-		if err != nil {
-			t.Fatalf("Empty() error: %v", err)
-		}
-
-		if empty {
-			t.Error("Empty() = true after an event was cached, want false")
-		}
-	})
-
-	t.Run("is true after the last event is pruned", func(t *testing.T) {
-		ctx := context.Background()
-		cache := open(t)
-
-		if err := cache.Replace(ctx, "work", "Team", []Event{testEvent("standup", at(9, 0), at(10, 0))}); err != nil {
-			t.Fatalf("Replace() error: %v", err)
-		}
-
-		if _, err := cache.Prune(ctx, at(11, 0)); err != nil {
-			t.Fatalf("Prune() error: %v", err)
-		}
-
-		empty, err := cache.Empty(ctx)
-		if err != nil {
-			t.Fatalf("Empty() error: %v", err)
-		}
-
-		if !empty {
-			t.Error("Empty() = false once every event had ended, want true")
-		}
-	})
-}
-
 func TestBetween(t *testing.T) {
 	t.Run("returns overlapping events oldest first", func(t *testing.T) {
 		ctx := context.Background()

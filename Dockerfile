@@ -22,11 +22,9 @@ COPY --from=build --chown=nonroot:nonroot /data /data
 # Mount a volume here, or the cache is lost with the container.
 VOLUME /data
 
-EXPOSE 8080
-
 USER nonroot:nonroot
 
-# The server fetches on its own schedule, every SYNC_INTERVAL_SECONDS. Set that
-# to 0 and run `/caldav-cli sync` from a timer elsewhere to fetch on yours instead.
+# The cache is refreshed by running `sync`, typically from an external timer such
+# as a Kubernetes CronJob, and read with `events`.
 ENTRYPOINT ["/caldav-cli"]
-CMD ["serve"]
+CMD ["sync"]

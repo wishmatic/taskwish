@@ -25,7 +25,7 @@ func WindowDays(days int) int {
 	return days
 }
 
-// EventsOutput is the get_events result the MCP tool returns.
+// EventsOutput is the JSON shape the events command prints.
 type EventsOutput struct {
 	From   string        `json:"from"`
 	To     string        `json:"to"`

@@ -15,7 +15,7 @@ func TestNewRoot(t *testing.T) {
 			t.Fatalf("Execute() error: %v", err)
 		}
 
-		for _, command := range []string{"serve", "sync", "events"} {
+		for _, command := range []string{"sync", "events"} {
 			if !strings.Contains(out, command) {
 				t.Errorf("help output does not mention %q:\n%s", command, out)
 			}
@@ -23,7 +23,7 @@ func TestNewRoot(t *testing.T) {
 	})
 
 	t.Run("help for a subcommand", func(t *testing.T) {
-		for _, command := range []string{"serve", "sync", "events"} {
+		for _, command := range []string{"sync", "events"} {
 			out, _, err := runCommand(t, cli.Deps{}, command, "--help")
 			if err != nil {
 				t.Fatalf("%s --help error: %v", command, err)

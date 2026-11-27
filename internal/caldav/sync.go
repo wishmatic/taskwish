@@ -44,26 +44,6 @@ func (s *Syncer) Run(ctx context.Context) error {
 	return errors.Join(errs...)
 }
 
-// Loop fetches every interval until ctx is done. The fetch on start belongs to
-// the caller, which is the only place that knows whether the cache needed
-// filling before the server began to answer.
-func (s *Syncer) Loop(ctx context.Context, interval time.Duration) error {
-	ticker := time.NewTicker(interval)
-
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		case <-ticker.C:
-			if err := s.Run(ctx); err != nil {
-				s.log.Error("sync failed", zap.Error(err))
-			}
-		}
-	}
-}
-
 func (s *Syncer) one(ctx context.Context, srv Server) error {
 	calendars, err := s.fetcher.Calendars(ctx, srv)
 	if err != nil {

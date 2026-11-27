@@ -26,7 +26,7 @@ func newEventsCommand(deps cli.Deps) *cobra.Command {
 	}
 
 	cmd.Flags().IntVar(&days, "days", 0, "how many days ahead to look; defaults to 14")
-	cmd.Flags().BoolVar(&asJSON, "json", false, "print the get_events JSON shape")
+	cmd.Flags().BoolVar(&asJSON, "json", false, "print the events as JSON")
 
 	return cmd
 }

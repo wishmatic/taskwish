@@ -22,7 +22,7 @@ func newRoot(deps cli.Deps) *cobra.Command {
 	root := &cobra.Command{
 		Use:           "caldav-cli",
 		Short:         "Use CalDAV from the command line",
-		Long:          "Run the MCP server, refresh the event cache, and read the cached events.",
+		Long:          "Refresh the event cache and read the cached events.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -32,7 +32,6 @@ func newRoot(deps cli.Deps) *cobra.Command {
 	root.SetErr(deps.Err)
 
 	root.AddCommand(
-		newServeCommand(deps),
 		newSyncCommand(deps),
 		newEventsCommand(deps),
 	)
