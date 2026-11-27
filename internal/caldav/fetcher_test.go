@@ -15,17 +15,18 @@ import (
 	"go.uber.org/zap"
 )
 
-func TestFetchDiscoversCalendars(t *testing.T) {
-	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
-	document := eventDocument(t, "standup@example.com", "Standup", start, "FREQ=WEEKLY;BYDAY=MO")
+func TestCalendars(t *testing.T) {
+	t.Run("discovers calendars", func(t *testing.T) {
+		start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
+		document := eventDocument(t, "standup@example.com", "Standup", start, "FREQ=WEEKLY;BYDAY=MO")
 
-	var report string
+		var report string
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/dav", func(w http.ResponseWriter, r *http.Request) {
-		requireBasicAuth(t, r)
+		mux := http.NewServeMux()
+		mux.HandleFunc("/dav", func(w http.ResponseWriter, r *http.Request) {
+			requireBasicAuth(t, r)
 
-		writeXML(t, w, multistatus(`
+			writeXML(t, w, multistatus(`
   <D:response>
     <D:href>/dav/</D:href>
     <D:propstat>
@@ -33,11 +34,11 @@ func TestFetchDiscoversCalendars(t *testing.T) {
       <D:status>HTTP/1.1 200 OK</D:status>
     </D:propstat>
   </D:response>`))
-	})
-	mux.HandleFunc("/principals/user/", func(w http.ResponseWriter, r *http.Request) {
-		requireBasicAuth(t, r)
+		})
+		mux.HandleFunc("/principals/user/", func(w http.ResponseWriter, r *http.Request) {
+			requireBasicAuth(t, r)
 
-		writeXML(t, w, multistatus(`
+			writeXML(t, w, multistatus(`
   <D:response>
     <D:href>/principals/user/</D:href>
     <D:propstat>
@@ -45,11 +46,11 @@ func TestFetchDiscoversCalendars(t *testing.T) {
       <D:status>HTTP/1.1 200 OK</D:status>
     </D:propstat>
   </D:response>`))
-	})
-	mux.HandleFunc("/dav/calendars/user/", func(w http.ResponseWriter, r *http.Request) {
-		requireBasicAuth(t, r)
+		})
+		mux.HandleFunc("/dav/calendars/user/", func(w http.ResponseWriter, r *http.Request) {
+			requireBasicAuth(t, r)
 
-		writeXML(t, w, multistatus(`
+			writeXML(t, w, multistatus(`
   <D:response>
     <D:href>/dav/calendars/user/</D:href>
     <D:propstat>
@@ -79,14 +80,14 @@ func TestFetchDiscoversCalendars(t *testing.T) {
       <D:status>HTTP/1.1 200 OK</D:status>
     </D:propstat>
   </D:response>`))
-	})
-	mux.HandleFunc("/dav/calendars/user/team/", func(w http.ResponseWriter, r *http.Request) {
-		requireBasicAuth(t, r)
+		})
+		mux.HandleFunc("/dav/calendars/user/team/", func(w http.ResponseWriter, r *http.Request) {
+			requireBasicAuth(t, r)
 
-		body, _ := io.ReadAll(r.Body)
-		report = string(body)
+			body, _ := io.ReadAll(r.Body)
+			report = string(body)
 
-		writeXML(t, w, multistatus(fmt.Sprintf(`
+			writeXML(t, w, multistatus(fmt.Sprintf(`
   <D:response>
     <D:href>/dav/calendars/user/team/standup.ics</D:href>
     <D:propstat>
@@ -94,61 +95,61 @@ func TestFetchDiscoversCalendars(t *testing.T) {
       <D:status>HTTP/1.1 200 OK</D:status>
     </D:propstat>
   </D:response>`, document)))
-	})
+		})
 
-	server := httptest.NewServer(mux)
-	t.Cleanup(server.Close)
+		server := httptest.NewServer(mux)
+		t.Cleanup(server.Close)
 
-	fetcher := newTestFetcher()
+		fetcher := newTestFetcher()
 
-	servers, err := ParseServers("work=" + withCredentials(server.URL) + "/dav/")
-	if err != nil {
-		t.Fatalf("ParseServers() error: %v", err)
-	}
-
-	calendars, err := fetcher.Calendars(context.Background(), servers[0])
-	if err != nil {
-		t.Fatalf("Calendars() error: %v", err)
-	}
-
-	if len(calendars) != 1 {
-		t.Fatalf("calendars = %+v, want only the one holding events", calendars)
-	}
-
-	if calendars[0].Name != "Team" || calendars[0].Path != "/dav/calendars/user/team/" {
-		t.Errorf("calendar = %+v, want the team calendar", calendars[0])
-	}
-
-	events, err := fetcher.Events(context.Background(), servers[0], calendars[0])
-	if err != nil {
-		t.Fatalf("Events() error: %v", err)
-	}
-
-	if len(events) == 0 {
-		t.Fatal("events = none, want the recurring event expanded")
-	}
-
-	if events[0].Summary != "Standup" || events[0].Calendar != "Team" || events[0].Server != "work" {
-		t.Errorf("event = %+v, want it read from the team calendar", events[0])
-	}
-
-	assertQueryWindow(t, report)
-}
-
-func TestFetchFallsBackToTheURLAAsACalendar(t *testing.T) {
-	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
-	document := eventDocument(t, "dentist@example.com", "Dentist", start, "")
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("/dav/calendars/user/personal/", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "REPORT" {
-			// Nothing to discover here: this URL is the calendar itself.
-			http.Error(w, "not found", http.StatusNotFound)
-
-			return
+		servers, err := ParseServers("work=" + withCredentials(server.URL) + "/dav/")
+		if err != nil {
+			t.Fatalf("ParseServers() error: %v", err)
 		}
 
-		writeXML(t, w, multistatus(fmt.Sprintf(`
+		calendars, err := fetcher.Calendars(context.Background(), servers[0])
+		if err != nil {
+			t.Fatalf("Calendars() error: %v", err)
+		}
+
+		if len(calendars) != 1 {
+			t.Fatalf("calendars = %+v, want only the one holding events", calendars)
+		}
+
+		if calendars[0].Name != "Team" || calendars[0].Path != "/dav/calendars/user/team/" {
+			t.Errorf("calendar = %+v, want the team calendar", calendars[0])
+		}
+
+		events, err := fetcher.Events(context.Background(), servers[0], calendars[0])
+		if err != nil {
+			t.Fatalf("Events() error: %v", err)
+		}
+
+		if len(events) == 0 {
+			t.Fatal("events = none, want the recurring event expanded")
+		}
+
+		if events[0].Summary != "Standup" || events[0].Calendar != "Team" || events[0].Server != "work" {
+			t.Errorf("event = %+v, want it read from the team calendar", events[0])
+		}
+
+		assertQueryWindow(t, report)
+	})
+
+	t.Run("falls back to the URL as a calendar", func(t *testing.T) {
+		start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
+		document := eventDocument(t, "dentist@example.com", "Dentist", start, "")
+
+		mux := http.NewServeMux()
+		mux.HandleFunc("/dav/calendars/user/personal/", func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != "REPORT" {
+				// Nothing to discover here: this URL is the calendar itself.
+				http.Error(w, "not found", http.StatusNotFound)
+
+				return
+			}
+
+			writeXML(t, w, multistatus(fmt.Sprintf(`
   <D:response>
     <D:href>/dav/calendars/user/personal/dentist.ics</D:href>
     <D:propstat>
@@ -156,39 +157,40 @@ func TestFetchFallsBackToTheURLAAsACalendar(t *testing.T) {
       <D:status>HTTP/1.1 200 OK</D:status>
     </D:propstat>
   </D:response>`, document)))
+		})
+
+		server := httptest.NewServer(mux)
+		t.Cleanup(server.Close)
+
+		fetcher := newTestFetcher()
+
+		servers, err := ParseServers("personal=" + server.URL + "/dav/calendars/user/personal")
+		if err != nil {
+			t.Fatalf("ParseServers() error: %v", err)
+		}
+
+		calendars, err := fetcher.Calendars(context.Background(), servers[0])
+		if err != nil {
+			t.Fatalf("Calendars() error: %v", err)
+		}
+
+		if len(calendars) != 1 || calendars[0].Path != "/dav/calendars/user/personal/" {
+			t.Fatalf("calendars = %+v, want the URL read as one calendar collection", calendars)
+		}
+
+		if calendars[0].Name != "personal" {
+			t.Errorf("name = %q, want the server's name to stand in", calendars[0].Name)
+		}
+
+		events, err := fetcher.Events(context.Background(), servers[0], calendars[0])
+		if err != nil {
+			t.Fatalf("Events() error: %v", err)
+		}
+
+		if len(events) != 1 || events[0].Summary != "Dentist" {
+			t.Errorf("events = %+v, want the one event", events)
+		}
 	})
-
-	server := httptest.NewServer(mux)
-	t.Cleanup(server.Close)
-
-	fetcher := newTestFetcher()
-
-	servers, err := ParseServers("personal=" + server.URL + "/dav/calendars/user/personal")
-	if err != nil {
-		t.Fatalf("ParseServers() error: %v", err)
-	}
-
-	calendars, err := fetcher.Calendars(context.Background(), servers[0])
-	if err != nil {
-		t.Fatalf("Calendars() error: %v", err)
-	}
-
-	if len(calendars) != 1 || calendars[0].Path != "/dav/calendars/user/personal/" {
-		t.Fatalf("calendars = %+v, want the URL read as one calendar collection", calendars)
-	}
-
-	if calendars[0].Name != "personal" {
-		t.Errorf("name = %q, want the server's name to stand in", calendars[0].Name)
-	}
-
-	events, err := fetcher.Events(context.Background(), servers[0], calendars[0])
-	if err != nil {
-		t.Fatalf("Events() error: %v", err)
-	}
-
-	if len(events) != 1 || events[0].Summary != "Dentist" {
-		t.Errorf("events = %+v, want the one event", events)
-	}
 }
 
 // assertQueryWindow checks the REPORT asked for VEVENTs in the window the

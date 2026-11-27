@@ -10,7 +10,7 @@ import (
 
 const testKey = "secret-key-123"
 
-func TestBearerAuth(t *testing.T) {
+func TestMiddleware(t *testing.T) {
 	tests := map[string]struct {
 		authHeader string
 		wantCode   int
@@ -33,14 +33,14 @@ func TestBearerAuth(t *testing.T) {
 			}
 		})
 	}
-}
 
-func TestUnauthorizedIncludesChallenge(t *testing.T) {
-	rec := do(t, guarded(), "")
+	t.Run("includes a challenge on unauthorized", func(t *testing.T) {
+		rec := do(t, guarded(), "")
 
-	if rec.Header().Get("WWW-Authenticate") == "" {
-		t.Error("expected WWW-Authenticate header on 401 response")
-	}
+		if rec.Header().Get("WWW-Authenticate") == "" {
+			t.Error("expected WWW-Authenticate header on 401 response")
+		}
+	})
 }
 
 func guarded() http.Handler {

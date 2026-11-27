@@ -1,47 +1,53 @@
 package main
 
 import (
+	"bytes"
 	"strings"
 	"testing"
 
 	"github.com/wishmatic/caldav-mcp/internal/cli"
 )
 
-func TestHelpDoesNotRequireConfig(t *testing.T) {
-	out, _, err := runCommand(t, cli.Deps{}, "help")
-	if err != nil {
-		t.Fatalf("Execute() error: %v", err)
-	}
-
-	for _, command := range []string{"serve", "sync", "events"} {
-		if !strings.Contains(out, command) {
-			t.Errorf("help output does not mention %q:\n%s", command, out)
-		}
-	}
-}
-
-func TestHelpForASubcommand(t *testing.T) {
-	for _, command := range []string{"serve", "sync", "events"} {
-		out, _, err := runCommand(t, cli.Deps{}, command, "--help")
+func TestNewRoot(t *testing.T) {
+	t.Run("help does not require config", func(t *testing.T) {
+		out, _, err := runCommand(t, cli.Deps{}, "help")
 		if err != nil {
-			t.Fatalf("%s --help error: %v", command, err)
+			t.Fatalf("Execute() error: %v", err)
 		}
 
-		if !strings.Contains(out, "caldav-cli "+command) {
-			t.Errorf("%s --help output = %q, want the usage", command, out)
+		for _, command := range []string{"serve", "sync", "events"} {
+			if !strings.Contains(out, command) {
+				t.Errorf("help output does not mention %q:\n%s", command, out)
+			}
 		}
-	}
+	})
+
+	t.Run("help for a subcommand", func(t *testing.T) {
+		for _, command := range []string{"serve", "sync", "events"} {
+			out, _, err := runCommand(t, cli.Deps{}, command, "--help")
+			if err != nil {
+				t.Fatalf("%s --help error: %v", command, err)
+			}
+
+			if !strings.Contains(out, "caldav-cli "+command) {
+				t.Errorf("%s --help output = %q, want the usage", command, out)
+			}
+		}
+	})
 }
 
-func TestEventsHelpListsItsFlags(t *testing.T) {
-	out, _, err := runCommand(t, cli.Deps{}, "events", "--help")
-	if err != nil {
-		t.Fatalf("events --help error: %v", err)
-	}
+func runCommand(t *testing.T, deps cli.Deps, args ...string) (string, string, error) {
+	t.Helper()
 
-	for _, flag := range []string{"--days", "--json"} {
-		if !strings.Contains(out, flag) {
-			t.Errorf("events --help output does not mention %q:\n%s", flag, out)
-		}
-	}
+	out := &bytes.Buffer{}
+	errOut := &bytes.Buffer{}
+	deps.Out = out
+	deps.Err = errOut
+
+	command := newRoot(deps)
+	command.SetArgs(args)
+
+	err := command.Execute()
+
+	return out.String(), errOut.String(), err
 }

@@ -24,106 +24,108 @@ func (f *fakeEvents) Between(_ context.Context, from, to time.Time) ([]store.Eve
 	return f.events, f.err
 }
 
-func TestNewBuildsAServer(t *testing.T) {
-	srv, err := New(Deps{Log: zap.NewNop(), Events: &fakeEvents{}})
-	if err != nil {
-		t.Fatalf("New() error: %v", err)
-	}
+func TestNew(t *testing.T) {
+	t.Run("builds a server", func(t *testing.T) {
+		srv, err := New(Deps{Log: zap.NewNop(), Events: &fakeEvents{}})
+		if err != nil {
+			t.Fatalf("New() error: %v", err)
+		}
 
-	if srv == nil {
-		t.Fatal("New() = nil, want a server")
-	}
-}
-
-func TestServerOverASession(t *testing.T) {
-	srv, err := New(Deps{Log: zap.NewNop(), Events: &fakeEvents{}})
-	if err != nil {
-		t.Fatalf("New() error: %v", err)
-	}
-
-	session := connect(t, srv)
-
-	info := session.InitializeResult().ServerInfo
-	if info.Name != "caldav-mcp" || info.Version != version {
-		t.Errorf("server info = %+v, want caldav-mcp %s", info, version)
-	}
-
-	tools, err := session.ListTools(context.Background(), nil)
-	if err != nil {
-		t.Fatalf("ListTools() error: %v", err)
-	}
-
-	if len(tools.Tools) != 1 {
-		t.Fatalf("tools = %v, want exactly one", tools.Tools)
-	}
-
-	if name := tools.Tools[0].Name; name != "get_events" {
-		t.Errorf("tool name = %q, want get_events", name)
-	}
-}
-
-func TestServerServesGetEvents(t *testing.T) {
-	source := &fakeEvents{events: []store.Event{{
-		UID:         "standup@example.com",
-		Start:       time.Now().Add(2 * time.Hour).UTC().Truncate(time.Second),
-		End:         time.Now().Add(3 * time.Hour).UTC().Truncate(time.Second),
-		Summary:     "Standup",
-		Description: "Daily sync",
-		Location:    "Kitchen",
-		AllDay:      false,
-		Calendar:    "Personal",
-		Server:      "personal",
-	}}}
-
-	srv, err := New(Deps{Log: zap.NewNop(), Events: source})
-	if err != nil {
-		t.Fatalf("New() error: %v", err)
-	}
-
-	session := connect(t, srv)
-
-	result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
-		Name:      "get_events",
-		Arguments: map[string]any{"duration": 7},
+		if srv == nil {
+			t.Fatal("New() = nil, want a server")
+		}
 	})
-	if err != nil {
-		t.Fatalf("CallTool() error: %v", err)
-	}
 
-	if result.IsError {
-		t.Fatalf("CallTool() = %v, want a result", result.Content)
-	}
+	t.Run("lists the get_events tool over a session", func(t *testing.T) {
+		srv, err := New(Deps{Log: zap.NewNop(), Events: &fakeEvents{}})
+		if err != nil {
+			t.Fatalf("New() error: %v", err)
+		}
 
-	raw, err := json.Marshal(result.StructuredContent)
-	if err != nil {
-		t.Fatalf("Marshal() error: %v", err)
-	}
+		session := connect(t, srv)
 
-	var output getEventsOutput
-	if err := json.Unmarshal(raw, &output); err != nil {
-		t.Fatalf("Unmarshal() error: %v", err)
-	}
+		info := session.InitializeResult().ServerInfo
+		if info.Name != "caldav-mcp" || info.Version != version {
+			t.Errorf("server info = %+v, want caldav-mcp %s", info, version)
+		}
 
-	if len(output.Events) != 1 {
-		t.Fatalf("events = %v, want the one cached event", output.Events)
-	}
+		tools, err := session.ListTools(context.Background(), nil)
+		if err != nil {
+			t.Fatalf("ListTools() error: %v", err)
+		}
 
-	if got := output.Events[0].Summary; got != "Standup" {
-		t.Errorf("summary = %q, want Standup", got)
-	}
+		if len(tools.Tools) != 1 {
+			t.Fatalf("tools = %v, want exactly one", tools.Tools)
+		}
 
-	if output.Events[0].AllDay {
-		t.Error("allDay = true, want false")
-	}
+		if name := tools.Tools[0].Name; name != "get_events" {
+			t.Errorf("tool name = %q, want get_events", name)
+		}
+	})
 
-	requested, err := time.Parse(time.RFC3339, output.To)
-	if err != nil {
-		t.Fatalf("Parse() error: %v", err)
-	}
+	t.Run("serves get_events", func(t *testing.T) {
+		source := &fakeEvents{events: []store.Event{{
+			UID:         "standup@example.com",
+			Start:       time.Now().Add(2 * time.Hour).UTC().Truncate(time.Second),
+			End:         time.Now().Add(3 * time.Hour).UTC().Truncate(time.Second),
+			Summary:     "Standup",
+			Description: "Daily sync",
+			Location:    "Kitchen",
+			AllDay:      false,
+			Calendar:    "Personal",
+			Server:      "personal",
+		}}}
 
-	if days := requested.Sub(source.from).Hours() / 24; days < 6.99 || days > 7.01 {
-		t.Errorf("window = %v days, want the requested 7", days)
-	}
+		srv, err := New(Deps{Log: zap.NewNop(), Events: source})
+		if err != nil {
+			t.Fatalf("New() error: %v", err)
+		}
+
+		session := connect(t, srv)
+
+		result, err := session.CallTool(context.Background(), &mcp.CallToolParams{
+			Name:      "get_events",
+			Arguments: map[string]any{"duration": 7},
+		})
+		if err != nil {
+			t.Fatalf("CallTool() error: %v", err)
+		}
+
+		if result.IsError {
+			t.Fatalf("CallTool() = %v, want a result", result.Content)
+		}
+
+		raw, err := json.Marshal(result.StructuredContent)
+		if err != nil {
+			t.Fatalf("Marshal() error: %v", err)
+		}
+
+		var output getEventsOutput
+		if err := json.Unmarshal(raw, &output); err != nil {
+			t.Fatalf("Unmarshal() error: %v", err)
+		}
+
+		if len(output.Events) != 1 {
+			t.Fatalf("events = %v, want the one cached event", output.Events)
+		}
+
+		if got := output.Events[0].Summary; got != "Standup" {
+			t.Errorf("summary = %q, want Standup", got)
+		}
+
+		if output.Events[0].AllDay {
+			t.Error("allDay = true, want false")
+		}
+
+		requested, err := time.Parse(time.RFC3339, output.To)
+		if err != nil {
+			t.Fatalf("Parse() error: %v", err)
+		}
+
+		if days := requested.Sub(source.from).Hours() / 24; days < 6.99 || days > 7.01 {
+			t.Errorf("window = %v days, want the requested 7", days)
+		}
+	})
 }
 
 func connect(t *testing.T, srv *mcp.Server) *mcp.ClientSession {
